@@ -70,7 +70,7 @@ let submissionId;
 let currentQuestionStep = 0;
 
 if (applicationEndpoint) {
-  application.querySelector('#emQTitle').textContent = 'Запись на диагностику';
+  application.querySelector('#emQTitle').textContent = 'Запись на разбор';
   application.querySelector('.em-done__t').textContent = 'Заявка отправлена';
   application.querySelector('.em-done__p').textContent = 'Спасибо! Я напишу тебе в выбранный мессенджер и предложу время для встречи.';
 }
