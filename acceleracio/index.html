@@ -460,4 +460,72 @@ dialog .button{padding-inline:10px}
       <a class="em-soc" href="https://t.me/evgenymaerovich" target="_blank" rel="noopener" aria-label="Telegram">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M21.5 3.5 2.5 11l6.5 2.4 2.4 7.1 3.6-4.6 4.9 3.6z"/><path d="M9 13.4 19 6.5l-7.6 9.4"/></svg>
       </a>
-    </div></div></footer><dialog id="application" autofocus><form method="dialog"><div class="dialog-head"><h2>Анкета участника</h2><button class="close" value="cancel" formnovalidate aria-label="Закрыть">×</button></div><p class="preview-note">Приём анкет временно недоступен</p><label>Ваше имя<input autocomplete="off" required></label><label>В какой сфере вы развиваетесь?<input required></label><label>Каких результатов вы хотите достичь благодаря участию в сообществе?<textarea rows="4" required></textarea></label><label>Ваш ник в Telegram<input placeholder="@nickname" required></label><label>Ваш номер телефона<input type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="+7 900 000 00 00" required></label><label class="consent"><input type="checkbox" name="consent" value="yes" required><span>Согласен на обработку персональных данных в соответствии с <a href="https://evgenymaerovich.ru/privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label><button class="button" value="preview" disabled>Отправить анкету</button></form></dialog><script>const dialog=document.querySelector('#application');document.querySelectorAll('[data-apply]').forEach(b=>b.addEventListener('click',()=>dialog.showModal()));document.querySelectorAll('.menu nav a').forEach(a=>a.addEventListener('click',()=>document.querySelector('.menu').open=false));dialog.addEventListener('close',()=>{if(dialog.returnValue==='preview'){dialog.querySelector('.preview-note').textContent='Анкета заполнена. В режиме предпросмотра данные не отправлены';dialog.showModal();}});</script></body></html>
+    </div></div></footer><dialog id="application" autofocus>
+<form method="dialog">
+  <div class="dialog-head"><h2>Анкета участника</h2><button class="close" type="button" aria-label="Закрыть">×</button></div>
+  <p class="preview-note" role="status" aria-live="polite">Заполните анкету, чтобы отправить заявку</p>
+  <label>Ваше имя<input name="name" autocomplete="name" maxlength="100" required></label>
+  <label>В какой сфере вы развиваетесь?<input name="niche" maxlength="300" required></label>
+  <label>Каких результатов вы хотите достичь благодаря участию в сообществе?<textarea name="request" rows="4" maxlength="3000" required></textarea></label>
+  <label>Ваш ник в Telegram<input name="telegram" placeholder="@nickname" maxlength="100" required></label>
+  <label>Ваш номер телефона<input type="tel" name="phone" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="+7 900 000 00 00" required></label>
+  <label class="consent"><input type="checkbox" name="consent" value="yes" required><span>Согласен на обработку персональных данных в соответствии с <a href="https://evgenymaerovich.ru/privacy.html" target="_blank" rel="noopener">политикой конфиденциальности</a></span></label>
+  <button class="button" type="submit" disabled>Отправить анкету</button>
+</form>
+</dialog>
+<script>
+const dialog = document.querySelector('#application');
+const applicationForm = dialog.querySelector('form');
+const submitButton = applicationForm.querySelector('[type=submit]');
+const applicationStatus = dialog.querySelector('[role=status]');
+const closeButton = dialog.querySelector('.close');
+const endpoint = 'https://functions.yandexcloud.net/d4ejtl02ua2fi3o67stt';
+let submissionId, sending = false, sent = false;
+submitButton.disabled = false;
+document.querySelectorAll('[data-apply]').forEach(button => button.addEventListener('click', () => {
+  if (dialog.open) return;
+  if (sent) {
+    applicationForm.reset();
+    submissionId = undefined;
+    sent = false;
+    submitButton.disabled = false;
+    applicationStatus.textContent = 'Заполните анкету, чтобы отправить заявку';
+  }
+  dialog.showModal();
+}));
+document.querySelectorAll('.menu nav a').forEach(a => a.addEventListener('click', () => document.querySelector('.menu').open = false));
+closeButton.addEventListener('click', () => { if (!sending) dialog.close(); });
+dialog.addEventListener('cancel', event => { if (sending) event.preventDefault(); });
+applicationForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (sending || sent || !applicationForm.reportValidity()) return;
+  const fields = new FormData(applicationForm);
+  const payload = Object.fromEntries(fields);
+  payload.consent = fields.get('consent') === 'yes';
+  payload.productId = 'acceleration';
+  payload.formId = 'acceleration_v1';
+  try {
+    payload.submissionId = submissionId ??= crypto.randomUUID();
+    sending = true;
+    submitButton.disabled = true;
+    applicationStatus.textContent = 'Отправляем анкету…';
+    const response = await fetch(endpoint, {
+      method:'POST', credentials:'omit', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(payload)
+    });
+    if (response.status === 409) {
+      applicationStatus.textContent = 'Эта заявка уже зарегистрирована. Для уточнения свяжитесь с нами.';
+      return;
+    }
+    if (!response.ok || !(await response.json()).ok) throw Error('delivery');
+    sent = true;
+    applicationForm.reset();
+    applicationStatus.textContent = 'Анкета отправлена. Спасибо!';
+  } catch {
+    applicationStatus.textContent = 'Не удалось подтвердить отправку. Попробуйте ещё раз.';
+  } finally {
+    sending = false;
+    submitButton.disabled = sent;
+  }
+});
+</script></body></html>
