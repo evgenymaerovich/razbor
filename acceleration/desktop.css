@@ -203,3 +203,11 @@
     object-position: center 44%;
   }
 }
+
+/* Согласованные правки для широкого экрана */
+@media (min-width: 721px) {
+  .hero .button { background: var(--terracotta); color: white; }
+  .hero .button:hover { background: #a4513d; color: white; }
+  #price .cost, #price .cost-usd { text-align: center; }
+  #price .cost-usd { font-size: 28px; margin-top: 8px; }
+}
